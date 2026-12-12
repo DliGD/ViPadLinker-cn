@@ -62,19 +62,19 @@ static partial class TrayApp
 
     internal static void BuildTray()
     {
-        _statusItem        = new ToolStripMenuItem("Idle - no pads") { Enabled = false };
+        _statusItem        = new ToolStripMenuItem("空闲 - 未检测到手柄") { Enabled = false };
         _slotStripItem     = new ToolStripMenuItem("[ ·  |  ·  |  ·  |  · ]")
                              { Enabled = false, ToolTipText = SlotLegend };
-        _restoreItem       = new ToolStripMenuItem("Restore backup (mapping.ini.bak)") { Visible = false };
-        _addHolderItem     = new ToolStripMenuItem("Add ViPad (hold slot)");
-        _removeHolderItem  = new ToolStripMenuItem("Remove ViPad");
-        _startLinkItem     = new ToolStripMenuItem("Start Link");
-        _stopLinkItem      = new ToolStripMenuItem("Stop Link");
-        _toggleModeItem    = new ToolStripMenuItem("Toggle LINKED / SPLIT");
-        _editorItem        = new ToolStripMenuItem("Edit mappings…")
-                             { ToolTipText = "Ctrl+click: raw text  ·  Ctrl+Shift+click: reset all mappings" };
-        _openLogItem       = new ToolStripMenuItem("Open log");
-        var quitItem       = new ToolStripMenuItem("Quit");
+        _restoreItem       = new ToolStripMenuItem("恢复备份（mapping.ini.bak）") { Visible = false };
+        _addHolderItem     = new ToolStripMenuItem("添加虚拟手柄（占用插槽）");
+        _removeHolderItem  = new ToolStripMenuItem("移除虚拟手柄");
+        _startLinkItem     = new ToolStripMenuItem("开始合并");
+        _stopLinkItem      = new ToolStripMenuItem("停止合并");
+        _toggleModeItem    = new ToolStripMenuItem("切换模式（合并 / 分离）");
+        _editorItem        = new ToolStripMenuItem("编辑按键映射…")
+                             { ToolTipText = "Ctrl+单击：编辑配置文件 · Ctrl+Shift+单击：重置全部映射" };
+        _openLogItem       = new ToolStripMenuItem("打开日志");
+        var quitItem       = new ToolStripMenuItem("退出");
 
         _restoreItem.Click      += (_, __) => RestoreBackup();
         _addHolderItem.Click    += (_, __) => AddViPad();
@@ -144,7 +144,7 @@ static partial class TrayApp
         _icon = new NotifyIcon
         {
             Icon             = SlotMapIcon(),   // all slots free at startup = bare icon
-            Text             = "ViPadLinker - idle",
+            Text             = "ViPadLinker - 空闲",
             Visible          = true,
             ContextMenuStrip = menu
         };
@@ -210,7 +210,7 @@ static partial class TrayApp
         // "ViPad added - N slot(s) held") already says what is running — a second
         // generic one would just stack on top of it.
         if (!Program._startLink && Program._startPads == 0)
-            Balloon("Running - click the icon for actions.");
+            Balloon("程序正在运行 - 单击托盘图标打开菜单。");
 
         // physical-pad watcher: announces pads the app is NOT using (holder/idle
         // mode). Paused while a link is active — link mode has its own detection
@@ -372,7 +372,7 @@ static partial class TrayApp
                         {
                             known.Add(i); appearedStreak[i] = 0;
                             Sound.Connected();
-                            Balloon($"Physical pad connected on slot {SlotLabel.N(i)}");
+                            Balloon($"已连接实体手柄（插槽 {SlotLabel.N(i)}）");
                             Log.Info($"Pad watcher: physical pad appeared on slot {i}.");
                             changed = true;
                         }
@@ -384,7 +384,7 @@ static partial class TrayApp
                         {
                             known.Remove(i); goneStreak[i] = 0;
                             Sound.Disconnected();
-                            Balloon($"Physical pad disconnected from slot {SlotLabel.N(i)}",
+                            Balloon($"实体手柄已断开（插槽 {SlotLabel.N(i)}）",
                                     ToolTipIcon.Warning);
                             Log.Info($"Pad watcher: physical pad gone from slot {i}.");
                             changed = true;
@@ -408,28 +408,28 @@ static partial class TrayApp
 
     internal static void AddViPad()
     {
-        if (link != null) { Warn("Not supported in Link mode. Stop Link first."); return; }
-        if (XInput.AllSlotsFull) { Warn("No free XInput slots, max is 4."); return; }
+        if (link != null) { Warn("合并模式下不可执行此操作，请先停止合并。"); return; }
+        if (XInput.AllSlotsFull) { Warn("没有可用的 XInput 插槽，最多支持 4 个。"); return; }
         try
         {
             var pad = client!.CreateXbox360Controller();
             pad.Connect();
             lock (viPads) { viPads.Add(pad); }   // pad watcher reads this list
             Log.Info($"Holder added. Total viPads: {viPads.Count}");
-            Balloon($"ViPad added - {viPads.Count} slot(s) held");
+            Balloon($"已添加虚拟手柄 - 当前占用 {viPads.Count} 个插槽");
         }
         catch (Exception ex)
         {
             Log.Exception("AddViPad", ex);
-            Warn("Failed to add pad: " + ex.Message);
+            Warn("添加手柄失败：" + ex.Message);
         }
         UpdateStatus();
     }
 
     static void RemoveViPad(bool removeAll = false)
     {
-        if (link != null) { Warn("Not supported in Link mode. Stop Link first."); return; }
-        if (viPads.Count == 0) { Warn("No virtual pads to remove."); return; }
+        if (link != null) { Warn("合并模式下不可执行此操作，请先停止合并。"); return; }
+        if (viPads.Count == 0) { Warn("没有可移除的虚拟手柄。"); return; }
 
         // detach under the lock (the pad watcher reads the list), release the
         // ViGEm handles outside it — Pad.Release does driver calls
@@ -451,13 +451,13 @@ static partial class TrayApp
 
         int removed = doomed.Count;
         Log.Info(removed == 1
-            ? $"Holder removed. Total viPads: {viPads.Count}"
-            : $"All holders removed ({removed}). Total viPads: 0");
+            ? $"已移除占位手柄。当前虚拟手柄数量：{viPads.Count}"
+            : $"已移除全部 {removed} 个占位手柄。当前虚拟手柄数量：0");
         Balloon(removed > 1
-            ? $"{removed} ViPads removed - all slots free"
+            ? $"已移除 {removed} 个虚拟手柄 - 所有插槽已释放"
             : viPads.Count == 0
-                ? "Last ViPad removed - all slots free"
-                : $"ViPad removed - {viPads.Count} slot(s) still held");
+                ? "最后一个虚拟手柄已移除 - 所有插槽已释放"
+                : $"已移除虚拟手柄 - 仍占用 {viPads.Count} 个插槽");
         UpdateStatus();
     }
 
@@ -465,9 +465,9 @@ static partial class TrayApp
 
     internal static void StartLink()
     {
-        if (link != null) { Warn("Link already active."); return; }
-        if (viPads.Count > 0) { Warn("Release held slots first, then start Link."); return; }
-        if (XInput.GetState(0, out _)) { Warn("A pad is already on slot 1 - Link needs it free."); return; }
+        if (link != null) { Warn("合并已经启动。"); return; }
+        if (viPads.Count > 0) { Warn("请先释放已占用的插槽，再开始合并。"); return; }
+        if (XInput.GetState(0, out _)) { Warn("插槽 1 已有手柄 - 合并功能需要先释放该插槽。"); return; }
 
         // mappings are needed only in link mode — validate here, not at app
         // start. A broken file must not block linking: start pass-through and
@@ -477,7 +477,7 @@ static partial class TrayApp
         try { (m1, m2, a1, a2) = MappingConfig.LoadStrict(); }
         catch (MappingParseException ex)
         {
-            Log.Warn($"mapping.ini rejected at link start: {ex.Message} - starting pass-through.");
+            Log.Warn($"开始合并时 mapping.ini 校验失败：{ex.Message} - 将使用默认直通映射。");
             (m1, m2, a1, a2) = MappingConfig.Empty();
             mapError = ex.Message;
         }
@@ -490,8 +490,8 @@ static partial class TrayApp
             link.PadStatusChanged += (padIndex, slot, alive) =>
             {
                 Balloon(alive
-                    ? $"Pad {padIndex + 1} (slot {SlotLabel.N(slot)}) reconnected."
-                    : $"Pad {padIndex + 1} (slot {SlotLabel.N(slot)}) disconnected - inputs frozen.",
+                    ? $"手柄 {padIndex + 1}（插槽 {SlotLabel.N(slot)}）已重新连接。"
+                    : $"手柄 {padIndex + 1}（插槽 {SlotLabel.N(slot)}）已断开 - 输入已冻结。",
                     alive ? ToolTipIcon.Info : ToolTipIcon.Warning);
                 // icon/strip must follow the event immediately — no timer to
                 // catch it later (event fires on the poll thread)
@@ -502,7 +502,7 @@ static partial class TrayApp
         catch (Exception ex)
         {
             Log.Exception("StartLink create session", ex);
-            Warn("Failed to create virtual pad: " + ex.Message);
+            Warn("创建虚拟手柄失败：" + ex.Message);
             return;
         }
 
@@ -518,11 +518,11 @@ static partial class TrayApp
         // the actionable message can be missed. When the file is broken the
         // error IS the news — lead with it and skip the generic start note.
         if (mapError != null)
-            BalloonError($"Link started with NO mappings - mapping.ini has errors:\n{mapError}\n\nClick to fix the file.");
+            BalloonError($"合并已启动，但未加载任何映射 - mapping.ini 存在错误：\n{mapError}\n\n单击此通知打开文件并修复。");
         else
             Balloon(link.Mode == LinkMode.Split
-                ? "ViPad on slot 1 (SPLIT mode) - connect Pad 1 now.\nPad 1 = left side, Pad 2 = right side."
-                : "ViPad on slot 1 - connect Pad 1 now. Pad 2 joins any time.");
+                ? "虚拟手柄已占用插槽 1（分离模式）- 现在连接手柄 1。\n手柄 1 控制左侧，手柄 2 控制右侧。"
+                : "虚拟手柄已占用插槽 1 - 现在连接手柄 1。手柄 2 可随时加入。");
 
         SetWatcherActive(true); // file edits now live: reload while linked
         var capturedLink = link;
@@ -554,10 +554,10 @@ static partial class TrayApp
                     _sync?.Post(_ => UpdateStatus(), null); // icon: waiting → live
 
                     if (session.PadCount == 1)
-                        Balloon($"Pad 1 detected on slot {SlotLabel.N(i)} - link active.\nPad 2 joins automatically when connected.");
+                        Balloon($"已检测到手柄 1（插槽 {SlotLabel.N(i)}）- 合并已生效。\n连接手柄 2 后会自动加入。");
                     else
                     {
-                        Balloon($"Pad 2 detected on slot {SlotLabel.N(i)} - joined link.");
+                        Balloon($"已检测到手柄 2（插槽 {SlotLabel.N(i)}）- 已加入合并。");
                         return;
                     }
                     break;
@@ -570,7 +570,7 @@ static partial class TrayApp
 
     static void StopLink()
     {
-        if (link == null) { Warn("No link is active."); return; }
+        if (link == null) { Warn("当前没有正在运行的合并。"); return; }
         link.CancelWait();
         detectThread?.Join(500);
         detectThread = null;
@@ -578,17 +578,17 @@ static partial class TrayApp
         link = null;
         SetWatcherActive(false); // file edits are inert outside link mode
         Log.Info("Link stopped.");
-        Balloon("Link stopped - ViPad released.");
+        Balloon("合并已停止 - 虚拟手柄已释放。");
         UpdateStatus();
     }
 
     static void ToggleMode()
     {
-        if (link == null) { Warn("No link is active. Start Link first."); return; }
+        if (link == null) { Warn("当前没有正在运行的合并，请先开始合并。"); return; }
         link.ToggleMode();
         Balloon(link.Mode == LinkMode.Linked
-            ? "Mode: LINKED - cooperative, all inputs merged"
-            : "Mode: SPLIT - Pad 1 = left side, Pad 2 = right side");
+            ? "当前模式：合并 - 两个手柄的输入共同生效"
+            : "当前模式：分离 - 手柄 1 控制左侧，手柄 2 控制右侧");
         UpdateStatus();
     }
 
@@ -634,11 +634,11 @@ static partial class TrayApp
                 if (System.IO.File.Exists(MappingPath))
                     System.IO.File.Copy(MappingPath, BackupPath, overwrite: true);
             }
-            catch (Exception bex) { Log.Warn($"Could not back up before template restore: {bex.Message}"); }
+            catch (Exception bex) { Log.Warn($"恢复默认模板前无法创建备份：{bex.Message}"); }
             MappingConfig.WriteDefaultTemplate();
             _lastReload = DateTime.Now; // our own write must not echo a reload
             templateRestored = true;
-            Log.Warn("mapping.ini deleted or emptied - default template restored.");
+            Log.Warn("mapping.ini 已删除或为空 - 已恢复默认模板。");
         }
 
         try
@@ -646,19 +646,19 @@ static partial class TrayApp
             var (m1, m2, a1, a2) = MappingConfig.LoadStrict();
             link?.UpdateMappings(m1, m2, a1, a2);
             if (templateRestored)
-                Balloon("mapping.ini was deleted or emptied -\ndefault template restored (all pass-through).\nPrevious file: Restore backup / mapping.ini.bak", ToolTipIcon.Warning);
+                Balloon("mapping.ini 已删除或为空 -\n已恢复默认模板（所有按键均保持原样）。\n原文件备份：使用“恢复备份”或 mapping.ini.bak", ToolTipIcon.Warning);
             else
             {
                 int count = m1.Remap.Count + m2.Remap.Count +
                             a1.AnalogMap.Count + a2.AnalogMap.Count +
                             a1.ButtonToTrigger.Count + a2.ButtonToTrigger.Count;
-                Balloon($"mapping.ini changed - reloaded ({count} active).");
+                Balloon($"mapping.ini 已更改 - 重新加载完成（{count} 项生效）。");
             }
         }
         catch (MappingParseException ex)
         {
             Log.Warn($"mapping.ini rejected: {ex.Message} - keeping previous mappings.");
-            BalloonError($"mapping.ini has errors, current mappings kept:\n{ex.Message}\n\nClick to fix the file.");
+            BalloonError($"mapping.ini 存在错误，已保留当前映射：\n{ex.Message}\n\n单击此通知打开文件进行修复。");
         }
         // Restore backup visibility is derived from the file's existence in
         // UpdateMenuLabels (runs on every menu open) — no manual show/hide
@@ -689,8 +689,7 @@ static partial class TrayApp
     static void ResetMappings()
     {
         var confirm = MessageBox.Show(
-            "Reset ALL mappings?\n\nmapping.ini is replaced with the empty default template —\n"
-            + "all buttons pass through. The current file is kept as mapping.ini.bak.",
+            "重置全部映射？\n\nmapping.ini 将被替换为空白默认模板，所有按键都将保持原样。\n当前文件会备份为 mapping.ini.bak。",
             "ViPadLinker", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
         if (confirm != DialogResult.Yes) return;
         try
@@ -699,13 +698,13 @@ static partial class TrayApp
                 System.IO.File.Copy(MappingPath, BackupPath, overwrite: true);
             MappingConfig.WriteDefaultTemplate();
             _lastReload = DateTime.Now; // suppress the echo of our own write
-            Log.Info("mapping.ini reset to the default template (backup kept).");
+            Log.Info("mapping.ini 已重置为默认模板（已保留备份）。");
             DoReload();
         }
         catch (Exception ex)
         {
             Log.Exception("ResetMappings", ex);
-            Warn("Reset failed: " + ex.Message);
+            Warn("重置失败：" + ex.Message);
         }
     }
 
@@ -715,7 +714,7 @@ static partial class TrayApp
         {
             if (!System.IO.File.Exists(BackupPath))
             {
-                Warn("No backup file exists yet.");
+                Warn("尚不存在备份文件。");
                 return;
             }
 
@@ -729,8 +728,8 @@ static partial class TrayApp
             catch (MappingParseException ex)
             {
                 var open = MessageBox.Show(
-                    "The backup (mapping.ini.bak) is itself invalid:\n" + ex.Message +
-                    "\n\nYour current mapping.ini was left untouched. Open the backup as raw text to fix it?",
+                    "备份文件（mapping.ini.bak）本身存在错误：\n" + ex.Message +
+                    "\n\n当前 mapping.ini 未受影响。是否以文本方式打开备份文件进行修复？",
                     "ViPadLinker", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
                 if (open == DialogResult.Yes)
                 {
@@ -741,7 +740,7 @@ static partial class TrayApp
             }
 
             var confirm = MessageBox.Show(
-                "Restore mapping.ini from mapping.ini.bak?\n\nThe current mapping.ini will be overwritten.",
+                "要从 mapping.ini.bak 恢复 mapping.ini 吗？\n\n当前 mapping.ini 将被覆盖。",
                 "ViPadLinker", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (confirm != DialogResult.Yes) return;
 
@@ -750,13 +749,13 @@ static partial class TrayApp
             link?.UpdateMappings(m1, m2, a1, a2);
             // the undo is consumed — delete the .bak so the entry disappears
             try { System.IO.File.Delete(BackupPath); } catch { }
-            Log.Info("mapping.ini restored from backup.");
-            Balloon("mapping.ini restored from backup.");
+            Log.Info("已从备份恢复 mapping.ini。");
+            Balloon("已从备份恢复 mapping.ini。");
         }
         catch (Exception ex)
         {
             Log.Exception("RestoreBackup", ex);
-            Warn("Restore failed: " + ex.Message);
+            Warn("恢复失败：" + ex.Message);
         }
     }
 
@@ -772,7 +771,7 @@ static partial class TrayApp
         catch (Exception ex)
         {
             Log.Exception("OpenMappingEditor", ex);
-            Warn("Could not open the mapping editor: " + ex.Message);
+            Warn("无法打开按键映射编辑器：" + ex.Message);
         }
     }
 
@@ -782,13 +781,13 @@ static partial class TrayApp
         {
             MappingConfig.EnsureExists();
             MappingConfig.OpenInShellEditor();
-            Log.Info("Opened mapping.ini in default editor.");
-            Balloon("Opened mapping.ini.\nWhile a link runs, saves auto-reload - errors keep the current mappings.");
+            Log.Info("已使用默认编辑器打开 mapping.ini。");
+            Balloon("已打开 mapping.ini。\n合并运行期间，保存后会自动重新加载；若配置有误，则继续使用当前映射。");
         }
         catch (Exception ex)
         {
             Log.Exception("EditMappings", ex);
-            Warn("Could not open mapping.ini: " + ex.Message);
+            Warn("无法打开 mapping.ini：" + ex.Message);
         }
     }
 
@@ -797,13 +796,13 @@ static partial class TrayApp
         var path = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ViPadLinker.log");
         try
         {
-            if (!System.IO.File.Exists(path)) { Warn("Log file not created yet."); return; }
+            if (!System.IO.File.Exists(path)) { Warn("日志文件尚未生成。"); return; }
             System.Diagnostics.Process.Start(path);
         }
         catch (Exception ex)
         {
             Log.Exception("OpenLog", ex);
-            Warn("Could not open log: " + ex.Message);
+            Warn("无法打开日志：" + ex.Message);
         }
     }
 
@@ -813,19 +812,19 @@ static partial class TrayApp
     // sees counts and the active mode without opening anything.
     static void UpdateMenuLabels()
     {
-        _addHolderItem.Text   = viPads.Count > 0 ? $"Add ViPad ({viPads.Count} held)" : "Add ViPad (hold slot)";
+        _addHolderItem.Text   = viPads.Count > 0 ? $"添加虚拟手柄（已占用 {viPads.Count} 个插槽）" : "添加虚拟手柄（占用插槽）";
         _removeHolderItem.Text = viPads.Count > 1
-            ? $"Remove ViPad ({viPads.Count} held)   Ctrl = all"
+            ? $"移除虚拟手柄（已占用 {viPads.Count} 个） Ctrl = 全部移除"
             : viPads.Count == 1
-                ? "Remove ViPad (1 held)"
-                : "Remove ViPad";
+                ? "移除虚拟手柄（已占用 1 个）"
+                : "移除虚拟手柄";
 
         if (link != null)
             _toggleModeItem.Text = link.Mode == LinkMode.Linked
-                ? "Toggle mode  (now: LINKED)"
-                : "Toggle mode  (now: SPLIT)";
+                ? "切换模式（当前：合并）"
+                : "切换模式（当前：分离）";
         else
-            _toggleModeItem.Text = "Toggle LINKED / SPLIT";
+            _toggleModeItem.Text = "切换模式（合并 / 分离）";
 
         // single rule for the undo entry: visible exactly while an undo exists
         _restoreItem.Visible = System.IO.File.Exists(BackupPath);
@@ -861,7 +860,7 @@ static partial class TrayApp
     {
         if (slots.Count == 0) return "";
         var names = string.Join(", ", slots.ConvertAll(s => SlotLabel.N(s)));
-        return $" - {slots.Count} physical (slot{(slots.Count > 1 ? "s" : "")} {names})";
+        return $" - 检测到 {slots.Count} 个实体手柄（插槽 {names}）";
     }
 
     // ── Status ────────────────────────────────────────────────────────────────
@@ -883,13 +882,13 @@ static partial class TrayApp
 
             string PadWord(int dot) => dot switch
             {
-                PadDotLive => "OK",
-                PadDotGone => "GONE",
+                PadDotLive => "正常",
+                PadDotGone => "断开",
                 _          => "-",
             };
             status = link.IsWaiting && left == PadDotMissing
-                ? "Link: waiting for Pad 1..."
-                : $"Link {(link.Mode == LinkMode.Linked ? "LINKED" : "SPLIT")}  P1 {PadWord(left)}  P2 {PadWord(right)}";
+                ? "合并中：等待手柄 1..."
+                : $"合并 {(link.Mode == LinkMode.Linked ? "合并模式" : "分离模式")}  手柄1 {PadWord(left)}  手柄2 {PadWord(right)}";
             // link mode: its pads ARE physical pads — counting strays would
             // double-report; the slot strip shows any extra P markers.
         }
@@ -902,12 +901,12 @@ static partial class TrayApp
             int held = viPads.Count;
             var phys = FreePhysicalSlots();
             status = held > 0
-                ? $"Holding {held} slot(s)" + PhysicalSuffix(phys)
+                ? $"已占用 {held} 个插槽" + PhysicalSuffix(phys)
                 : phys.Count == 0
-                    ? "Idle - no pads"
+                    ? "空闲 - 未检测到手柄"
                     // idle = the APP does nothing, but a physical pad may still be
                     // connected — say so instead of claiming "no pads"
-                    : "Idle (app)" + PhysicalSuffix(phys);
+                    : "程序空闲" + PhysicalSuffix(phys);
             stateIcon = SlotMapIcon();
         }
 
@@ -964,7 +963,7 @@ static partial class TrayApp
     // CrashReport hook (Program wires it): a recovered UI-thread exception is
     // announced like any other event — the tray survives and keeps working.
     internal static void NotifyCrash(string msg) =>
-        Balloon($"Something went wrong but the app kept running:\n{msg}\n\nDetails: ViPadLinker.log",
+        Balloon($"发生错误，但程序仍在运行：\n{msg}\n\n详细信息请查看 ViPadLinker.log",
                 ToolTipIcon.Error);
 
     // ── Quit ──────────────────────────────────────────────────────────────────

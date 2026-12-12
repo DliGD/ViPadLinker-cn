@@ -1,99 +1,56 @@
 # ViPadLinker
 
-**Two gamepads, one player. Or push a controller to the slot you want.**
+**两个手柄，一个玩家。也可以将虚拟手柄放到指定的 XInput 插槽。**
 
-A tiny, portable Windows tray tool for XInput controllers. No install, no
-config to start — drop it on a USB stick and run it.
+ViPadLinker 是一款轻量、便携的 Windows 托盘工具，用于管理 XInput 手柄插槽，以及将一个或两个手柄合并成一个虚拟手柄。
 
-<p align="center">
-  <img src="docs/images/MappingEditor.png" alt="Mapping editor — clickable gamepad and dropdown remapping" width="720">
-</p>
+## 功能
 
-## Why it exists
+- **手柄合并（Pad Link）**：将一个或两个手柄合并为一个虚拟手柄，让两个人可以合作控制只支持单人操作的游戏。
+  - **合并模式（LINKED）**：两个手柄的按键输入合并；扳机取按压力度较大的一方；摇杆取偏离中心幅度较大的一方。
+  - **分离模式（SPLIT）**：手柄 1 控制左侧，手柄 2 控制右侧。
+- **按键映射**：通过可视化手柄编辑器重新映射按键、屏蔽输入，或交换扳机和摇杆。
+- **插槽占位（Slot Holder）**：创建虚拟手柄占用 XInput 插槽，让实体手柄进入指定插槽。
+- **系统托盘运行**：显示实时插槽状态，并在手柄连接、断开时提供提示音和通知。
 
-Born from two frustrations: getting a second controller to work reliably at a
-friend's place, and helping my kid learn a game without grabbing the pad out of
-their hands. Windows and ViGEmBus already had the pieces — ViPadLinker is the
-lightweight front-end that finally put them together.
+## 使用要求
 
-**[The full story → docs/WHY.md](docs/WHY.md)**
+- Windows 10 / 11
+- .NET Framework 4.8（Windows 10/11 通常已自带）
+- [ViGEmBus 驱动](https://github.com/nefarius/ViGEmBus/releases)：每台电脑只需安装一次，需要管理员权限。驱动不包含在 ViPadLinker 压缩包中。
 
-## What it does
+## 快速开始
 
-- **Pad Link** — combine one or two physical controllers into a single virtual
-  pad, so two people can co-op a *single-player* game. Either pad's buttons add
-  up (LINKED), or each pad drives one side of the controller (SPLIT).
-- **Button remapping** — a visual editor with a clickable gamepad: rewire any
-  button, block it, swap the triggers or sticks. Dropdown-only, so it can't
-  save a broken config.
-- **Slot Holder** — occupy XInput slots to force a physical pad onto the slot
-  you want (classic split-screen fix: keep slot 1 for keyboard + mouse).
-- **Lives in the tray** — live slot map on the icon, connect/disconnect chimes,
-  and a balloon the moment a pad drops out.
+1. 从 [ViGEmBus Releases](https://github.com/nefarius/ViGEmBus/releases) 下载并安装 `ViGEmBus_setup.exe`。
+2. 解压 ViPadLinker，运行 `ViPadLinker.exe`。
+3. 单击系统托盘中的 ViPadLinker 图标，选择 **开始合并**。
+4. 等待程序创建虚拟手柄后，连接第一个输入手柄；第二个手柄可以随后连接并自动加入。
+5. 启动游戏。游戏应识别到一个位于 XInput 插槽 1 的虚拟 Xbox 360 手柄。
 
-<table align="center">
-  <tr>
-    <td align="center"><img src="docs/images/TrayMenuHolder.png" alt="Tray menu in holder mode: slot strip shows the held ViPad and a physical pad" width="240"></td>
-    <td align="center"><img src="docs/images/TrayMenuLinked.png" alt="Tray menu in LINKED mode: two live link pads on the slot strip" width="340"></td>
-  </tr>
-  <tr>
-    <td align="center"><em>Holder mode</em></td>
-    <td align="center"><em>Link mode (two pads merged)</em></td>
-  </tr>
-</table>
+## 工作原理
 
-## Get started
-
-1. **Install the driver** — download `ViGEmBus_setup.exe` from the
-   [official ViGEmBus releases](https://github.com/nefarius/ViGEmBus/releases)
-   and run it once per machine (admin required). This is a separate download —
-   it is not bundled with ViPadLinker — and it's what lets Windows see the
-   virtual pad.
-2. **Run `ViPadLinker.exe`** — the icon appears in the system tray.
-3. **Click the icon** → *Start Link*, then plug in your pads. Done.
-
-> Needs Windows 10/11 and .NET Framework 4.8 (already on every current Windows).
-> Grab the download under [Releases](releases) — it's the whole app in
-> three files.
-
-## How it works
-
-```
-  pad 1 ─┐
-         ├─►  ViPadLinker  ─►  one virtual Xbox 360 pad on slot 1  ─►  game
-  pad 2 ─┘        (remap + merge)
+```text
+手柄 1 ─┐
+        ├─► ViPadLinker ─► 一个虚拟 Xbox 360 手柄 ─► 游戏
+手柄 2 ─┘       （映射与合并）
 ```
 
-ViPadLinker sits on top of [ViGEmBus](https://github.com/nefarius/ViGEmBus),
-a Windows driver that creates virtual Xbox 360 controllers. The app reads your
-physical pads, applies the mapping, and writes one merged virtual pad.
+ViPadLinker 基于 [ViGEmBus](https://github.com/nefarius/ViGEmBus)，读取输入手柄的状态，应用映射规则，再将合并后的状态写入一个虚拟 Xbox 360 手柄。
 
-## Documentation
+## 文档
 
-- **[Full manual → docs/README.md](docs/README.md)** — tray reference, the
-  mapping editor, use cases, and troubleshooting.
-- **[Developer notes → docs/DEVNOTES.md](docs/DEVNOTES.md)** — architecture
-  and design decisions.
+- [简体中文使用手册](docs/README.zh-CN.md)
+- [English manual](docs/README.md)
+- [开发说明](docs/DEVNOTES.md)
 
-## Building from source
+## 从源码构建
 
-```
-git clone https://github.com/jim-022/ViPadLinker.git
-cd ViPadLinker
-.\BUILD.bat
+```bat
+BUILD.bat
 ```
 
-Needs the [.NET SDK](https://dotnet.microsoft.com/download). Output lands in
-`bin\release\`.
+需要安装 .NET SDK。构建结果位于 `bin\release\`。
 
-## Not a goal
+## 许可
 
-- **No HidHide / device hiding.** Link and Split target *single-player* couch
-  co-op — those games read only slot 1 and ignore the physical pads anyway.
-- **Not a keymapper for desktop apps.** It maps gamepad-to-gamepad, XInput only.
-
-## License
-
-MIT — see [LICENSE](LICENSE). Big thanks to
-[ViGEmBus / ViGEm.Client](https://github.com/nefarius/ViGEmBus) (Benjamin
-Hogeboom, MIT) — this tool is a front-end for their driver.
+MIT，详见 [LICENSE](LICENSE)。感谢 [ViGEmBus / ViGEm.Client](https://github.com/nefarius/ViGEmBus) 项目。

@@ -63,8 +63,8 @@ sealed class MappingEditor : Form
         public Opt(string text, object? payload) { Text = text; Payload = payload; }
         public override string ToString() => Text;
     }
-    static readonly Opt DefaultOpt = new Opt("default", null);
-    static readonly Opt NoneOpt    = new Opt("none", "none");
+    static readonly Opt DefaultOpt = new Opt("默认（保持原样）", null);
+    static readonly Opt NoneOpt    = new Opt("禁用", "none");
 
     // display order for digital buttons — matches the mapping.ini template
     static readonly Xbox360Button[] DigitalOrder =
@@ -119,8 +119,8 @@ sealed class MappingEditor : Form
         if (error != null)
         {
             var r = MessageBox.Show(
-                "mapping.ini has errors, so the editor can't open it:\n" + error +
-                "\n\nOpen the file as raw text to fix it?",
+                "mapping.ini 存在错误，无法打开映射编辑器：\n" + error +
+                "\n\n是否以文本方式打开文件进行修复？",
                 "ViPadLinker", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
             if (r == DialogResult.Yes)
             {
@@ -138,7 +138,7 @@ sealed class MappingEditor : Form
 
     MappingEditor()
     {
-        Text            = "ViPadLinker - mapping editor";
+        Text            = "ViPadLinker - 按键映射编辑器";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox     = false;
         MinimizeBox     = false;
@@ -154,8 +154,8 @@ sealed class MappingEditor : Form
         _warning.ForeColor   = Color.Firebrick;
         _warning.Padding     = new Padding(10, 6, 10, 4);
 
-        _tabs.TabPages.Add(BuildPadTab(0, "Pad 1"));
-        _tabs.TabPages.Add(BuildPadTab(1, "Pad 2"));
+        _tabs.TabPages.Add(BuildPadTab(0, "手柄 1"));
+        _tabs.TabPages.Add(BuildPadTab(1, "手柄 2"));
 
         // canvas = selector view of the ACTIVE pad: clicking art focuses the
         // matching dropdown; focusing a dropdown highlights the art; tab
@@ -184,11 +184,11 @@ sealed class MappingEditor : Form
         // in a modal dialog, DialogResult buttons (and Esc via CancelButton)
         // end the modal loop WITHOUT FormClosing, which silently skipped the
         // unsaved-changes guard. Close() routes every path through it.
-        var saveBtn   = new Button { Text = "Save",              AutoSize = true };
-        var cancelBtn = new Button { Text = "Close",             AutoSize = true };
+        var saveBtn   = new Button { Text = "保存",              AutoSize = true };
+        var cancelBtn = new Button { Text = "关闭",             AutoSize = true };
         cancelBtn.Click += (_, __) => Close();
-        var resetBtn  = new Button { Text = "Restore defaults",  AutoSize = true };
-        _tips.SetToolTip(resetBtn, "Clears the current pad · Ctrl+click clears BOTH pads");
+        var resetBtn  = new Button { Text = "恢复默认",  AutoSize = true };
+        _tips.SetToolTip(resetBtn, "清除当前手柄的映射 · Ctrl+单击可清除两个手柄的映射");
         saveBtn.Click  += (_, __) => Save();
         // mirrors the tray menu convention: plain = normal action, Ctrl = the
         // bigger hammer (reset BOTH pads, not just the visible one)
@@ -235,7 +235,7 @@ sealed class MappingEditor : Form
         {
             if (!_dirty || e.CloseReason != CloseReason.UserClosing) return;
             var r = MessageBox.Show(this,
-                "You have unsaved changes.\n\nSave them before closing?",
+                "存在尚未保存的更改。\n\n关闭前是否保存？",
                 "ViPadLinker", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             if (r == DialogResult.Cancel)
                 e.Cancel = true;                                  // stay in the editor
@@ -265,7 +265,7 @@ sealed class MappingEditor : Form
         outer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
         var btnTable = MakeRowTable();
-        btnTable.Controls.Add(Header("BUTTONS"), 0, 0);
+        btnTable.Controls.Add(Header("按键"), 0, 0);
         btnTable.SetColumnSpan(btnTable.Controls[0], 2);
         for (int i = 0; i < DigitalOrder.Length; i++)
         {
@@ -279,7 +279,7 @@ sealed class MappingEditor : Form
 
         var anaTable = MakeRowTable();
         anaTable.Margin = new Padding(20, 0, 0, 0);
-        anaTable.Controls.Add(Header("TRIGGERS"), 0, 0);
+        anaTable.Controls.Add(Header("扳机键"), 0, 0);
         anaTable.SetColumnSpan(anaTable.Controls[0], 2);
         for (int i = 0; i < AnalogRows.Length; i++)
         {
@@ -287,7 +287,7 @@ sealed class MappingEditor : Form
             bool isTrigger = src == AnalogSource.LT || src == AnalogSource.RT;
             if (i == 2) // first stick row — section header between the groups
             {
-                anaTable.Controls.Add(Header("STICKS"), 0, 3);
+                anaTable.Controls.Add(Header("摇杆"), 0, 3);
                 anaTable.SetColumnSpan(anaTable.Controls[anaTable.Controls.Count - 1], 2);
             }
             var opts = isTrigger ? TriggerOpts(counterpart) : StickOpts(counterpart);
@@ -299,8 +299,8 @@ sealed class MappingEditor : Form
             string anaId = name;
             cb.GotFocus += (_, __) => _canvas.SetSelected(anaId);
             _tips.SetToolTip(cb, isTrigger
-                ? "swap = LT↔RT · none = block · button = trigger press fires that button"
-                : "swap = LStick↔RStick · none = block");
+                ? "交换 = LT↔RT · 禁用 = 屏蔽输入 · 按键 = 按下扳机时触发指定按键"
+                : "交换 = 左右摇杆互换 · 禁用 = 屏蔽输入");
         }
 
         outer.Controls.Add(btnTable, 0, 0);
@@ -372,23 +372,23 @@ sealed class MappingEditor : Form
         yield return DefaultOpt;
         foreach (var b in DigitalOrder) yield return new Opt(ButtonNames.Name(b), b);
         yield return NoneOpt;
-        yield return new Opt("LT (trigger)", "LT");
-        yield return new Opt("RT (trigger)", "RT");
+        yield return new Opt("LT（扳机键）", "LT");
+        yield return new Opt("RT（扳机键）", "RT");
     }
 
     static IEnumerable<Opt> TriggerOpts(string counterpart)
     {
         yield return DefaultOpt;
         yield return NoneOpt;
-        yield return new Opt("swap " + counterpart, "swap");
-        foreach (var b in DigitalOrder) yield return new Opt(ButtonNames.Name(b) + " (button)", b);
+        yield return new Opt("交换 " + counterpart, "swap");
+        foreach (var b in DigitalOrder) yield return new Opt(ButtonNames.Name(b) + "（按键）", b);
     }
 
     static IEnumerable<Opt> StickOpts(string counterpart)
     {
         yield return DefaultOpt;
         yield return NoneOpt;
-        yield return new Opt("swap " + counterpart, "swap");
+        yield return new Opt("交换 " + counterpart, "swap");
     }
 
     // ── model ⇄ UI ──────────────────────────────────────────────────────────
@@ -407,7 +407,7 @@ sealed class MappingEditor : Form
         {
             // the tray keeps the old mappings in memory in this situation;
             // the editor starts clean and says so
-            warn = "Current mapping.ini is invalid (" + ex.Message + ") - showing defaults.";
+            warn = "当前 mapping.ini 无效（" + ex.Message + "），现显示默认映射。";
         }
 
         for (int pad = 0; pad < 2; pad++)
@@ -539,11 +539,11 @@ sealed class MappingEditor : Form
                 (st, detail) = (RegionState.Remapped, "→ " + (trg ? "LT" : "RT"));
             else if (doc.Btn.TryGetValue(src, out var dst))
             {
-                if (dst == Xbox360Button.Guide) (st, detail) = (RegionState.Blocked, "blocked");
+                if (dst == Xbox360Button.Guide) (st, detail) = (RegionState.Blocked, "已禁用");
                 else if (dst != src) (st, detail) = (RegionState.Remapped, "→ " + ButtonNames.Name(dst));
             }
             if (st != RegionState.Blocked && IsConflicting(doc, destCount, id))
-                (st, detail) = (RegionState.Conflict, "conflict " + detail);
+                (st, detail) = (RegionState.Conflict, "冲突 " + detail);
             _canvas.SetState(id, st, detail);
         }
         foreach (var (src, name, counterpart) in AnalogRows)
@@ -551,8 +551,8 @@ sealed class MappingEditor : Form
             var st = RegionState.Default; string detail = "";
             if (doc.Analog.TryGetValue(src, out var e))
             {
-                if (e.Kind == AnalogTargetKind.Block) (st, detail) = (RegionState.Blocked, "blocked");
-                else if (e.Kind == AnalogTargetKind.Swap) (st, detail) = (RegionState.Remapped, "swap " + counterpart);
+                if (e.Kind == AnalogTargetKind.Block) (st, detail) = (RegionState.Blocked, "已禁用");
+                else if (e.Kind == AnalogTargetKind.Swap) (st, detail) = (RegionState.Remapped, "交换 " + counterpart);
                 else (st, detail) = (RegionState.Remapped, "→ " + ButtonNames.Name(e.Button));
             }
             _canvas.SetState(name, st, detail);
@@ -620,7 +620,7 @@ sealed class MappingEditor : Form
     void UpdateTabTitles()
     {
         for (int i = 0; i < _tabs.TabPages.Count; i++)
-            _tabs.TabPages[i].Text = "Pad " + (i + 1) + (_padDirty[i] ? " *" : "");
+            _tabs.TabPages[i].Text = "手柄 " + (i + 1) + (_padDirty[i] ? " *" : "");
     }
 
     // ── conflict highlighting ───────────────────────────────────────────────
@@ -703,7 +703,7 @@ sealed class MappingEditor : Form
                 lbl.Text      = warn ? AnalogRows[i].name + "  \u26A0" : AnalogRows[i].name;
                 lbl.ForeColor = warn ? Color.Firebrick : SystemColors.ControlText;
                 _tips.SetToolTip(lbl, warn
-                    ? "SPLIT mode is active: a swap needs both sides on one pad, so here it acts as block (none)."
+                    ? "当前为分离模式：交换需要同一手柄同时控制两侧，因此此处的交换会按禁用（无输入）处理。"
                     : null);
             }
     }
@@ -772,13 +772,13 @@ sealed class MappingEditor : Form
         }
         catch (MappingParseException ex)
         {
-            MessageBox.Show(this, "Internal error - generated mapping was rejected, file unchanged:\n" + ex.Message,
+            MessageBox.Show(this, "内部错误 - 生成的映射未通过检查，文件未更改：\n" + ex.Message,
                 "ViPadLinker", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         catch (Exception ex)
         {
             Log.Exception("MappingEditor.Save", ex);
-            MessageBox.Show(this, "Could not save mapping.ini:\n" + ex.Message,
+            MessageBox.Show(this, "无法保存 mapping.ini：\n" + ex.Message,
                 "ViPadLinker", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         return false;

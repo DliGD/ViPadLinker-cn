@@ -120,7 +120,7 @@ static partial class TrayApp
     }
 
     const string SlotLegend =
-        "Slots: L=link LINKED  S=link SPLIT  V=ViPad holder  1/2=link pad  !=pad lost  P=physical  ·=empty";
+        "插槽图例：L=合并模式虚拟手柄  S=分离模式虚拟手柄  V=占位虚拟手柄  1/2=已连接的合并手柄  !=手柄断开  P=实体手柄  ·=空";
 
     // Placeholder text sized so the item's measured width matches the painted
     // cells (owner-draw paints inside whatever width the text reserved).

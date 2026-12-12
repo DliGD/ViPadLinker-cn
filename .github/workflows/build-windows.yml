@@ -1,0 +1,65 @@
+name: Build ViPadLinker (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore .\src\ViPadLinker.csproj
+
+      - name: Build Release
+        shell: pwsh
+        run: |
+          $publishDir = Join-Path $env:GITHUB_WORKSPACE 'artifacts\publish'
+          New-Item -ItemType Directory -Force -Path $publishDir | Out-Null
+          dotnet build .\src\ViPadLinker.csproj --configuration Release --no-restore --output $publishDir
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Add Chinese guide
+        shell: pwsh
+        run: |
+          $publishDir = Join-Path $env:GITHUB_WORKSPACE 'artifacts\publish'
+          $guide = Join-Path $env:GITHUB_WORKSPACE 'docs\README.zh-CN.md'
+          if (Test-Path $guide) {
+            Copy-Item $guide (Join-Path $publishDir '使用说明.md') -Force
+          }
+
+      - name: Package portable ZIP
+        shell: pwsh
+        run: |
+          $publishDir = Join-Path $env:GITHUB_WORKSPACE 'artifacts\publish'
+          $zipPath = Join-Path $env:GITHUB_WORKSPACE 'artifacts\ViPadLinker-Windows-x64.zip'
+          Compress-Archive -Path (Join-Path $publishDir '*') -DestinationPath $zipPath -Force
+          if (-not (Test-Path $zipPath)) { throw '发布压缩包生成失败。' }
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ViPadLinker-Windows-x64
+          path: artifacts/ViPadLinker-Windows-x64.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

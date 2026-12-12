@@ -41,8 +41,8 @@ static class Program
         {
             if (fatal)
                 MessageBox.Show(
-                    "ViPadLinker hit an unexpected error and will close.\n\n" + msg +
-                    "\n\nDetails: ViPadLinker.log",
+                    "ViPadLinker 遇到意外错误，即将关闭。\n\n" + msg +
+                    "\n\n详细信息请查看 ViPadLinker.log",
                     "ViPadLinker", MessageBoxButtons.OK, MessageBoxIcon.Error);
             else
                 TrayApp.NotifyCrash(msg);
@@ -93,8 +93,8 @@ static class Program
         {
             Log.Exception("ViGEmClient init", ex);
             MessageBox.Show(
-                "Could not connect to ViGEmBus driver.\n\n" + ex.Message +
-                "\n\nMake sure ViGEmBus is installed:\nhttps://github.com/nefarius/ViGEmBus/releases",
+                "无法连接到 ViGEmBus 驱动。\n\n" + ex.Message +
+                "\n\n请确认已安装 ViGEmBus：\nhttps://github.com/nefarius/ViGEmBus/releases",
                 "ViPadLinker", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
@@ -204,27 +204,27 @@ static class Program
     static void ArgError(string msg)
     {
         Log.Warn($"CLI arg error: {msg}");
-        MessageBox.Show(msg + "\n\nRun with --help for usage.",
+        MessageBox.Show(msg + "\n\n使用 --help 查看命令行用法。",
             "ViPadLinker", MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
 
     static void ShowHelp()
     {
         MessageBox.Show(
-            "ViPadLinker — gamepad slot & link manager in the system tray\n\n" +
-            "Usage:\n" +
-            "  ViPadLinker.exe                  Start in tray (idle)\n" +
-            "  ViPadLinker.exe --link  (-l)     Start in Link mode immediately\n" +
-            "                      linked|split  mode after start (default: linked)\n" +
-            "  ViPadLinker.exe --pads N (-p N)  Add N virtual pads (1-4)\n" +
-            "  ViPadLinker.exe --help  (-h)     Show this help\n\n" +
-            "Examples:\n" +
-            "  ViPadLinker.exe -l               Start link, LINKED mode\n" +
-            "  ViPadLinker.exe -l split         Start link, SPLIT mode\n\n" +
-            "Notes:\n" +
-            "  --link and --pads are mutually exclusive.\n" +
-            "  All actions remain available from the tray menu.\n" +
-            "  Only one instance can run at a time - ViGEm slots are exclusive.",
+            "ViPadLinker — 手柄插槽管理与手柄合并工具\n\n" +
+            "用法：\n" +
+            "  ViPadLinker.exe                  在系统托盘启动（空闲）\n" +
+            "  ViPadLinker.exe --link  (-l)     立即启动手柄合并模式\n" +
+            "                      linked|split  启动后的模式（默认：linked）\n" +
+            "  ViPadLinker.exe --pads N (-p N)  添加 N 个虚拟手柄（1-4）\n" +
+            "  ViPadLinker.exe --help  (-h)     显示此帮助\n\n" +
+            "示例：\n" +
+            "  ViPadLinker.exe -l               启动合并，使用合并模式\n" +
+            "  ViPadLinker.exe -l split         启动合并，使用分离模式\n\n" +
+            "注意：\n" +
+            "  --link 与 --pads 不能同时使用。\n" +
+            "  所有操作也可以通过托盘菜单完成。\n" +
+            "  同一时间只能运行一个实例，因为 ViGEm 插槽不能重复占用。",
             "ViPadLinker", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 }

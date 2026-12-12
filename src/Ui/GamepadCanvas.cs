@@ -77,26 +77,26 @@ sealed class GamepadCanvas : Control
         _body = p;
 
         // triggers + shoulders peek above the body edge (drawn behind it)
-        AddRect("LT", "LT trigger", 134, 32, 56, 20, "LT");
-        AddRect("RT", "RT trigger", 278, 32, 56, 20, "RT");
-        AddRect("LB", "Left bumper", 120, 60, 76, 26, "LB");
-        AddRect("RB", "Right bumper", 272, 60, 76, 26, "RB");
+        AddRect("LT", "左扳机键", 134, 32, 56, 20, "LT");
+        AddRect("RT", "右扳机键", 278, 32, 56, 20, "RT");
+        AddRect("LB", "左肩键", 120, 60, 76, 26, "LB");
+        AddRect("RB", "右肩键", 272, 60, 76, 26, "RB");
 
         // sticks: outer ring = analog motion, inner circle = stick click
         // (hit-test is reverse add order, so the inner circle wins its area)
-        AddRing("LStick", "Left stick", 150, 138, 34, 22);
-        AddCircle("LS", "Left stick click", 150, 138, 22, "L");
-        AddRing("RStick", "Right stick", 288, 212, 34, 22);
-        AddCircle("RS", "Right stick click", 288, 212, 22, "R");
+        AddRing("LStick", "左摇杆", 150, 138, 34, 22);
+        AddCircle("LS", "按下左摇杆", 150, 138, 22, "L");
+        AddRing("RStick", "右摇杆", 288, 212, 34, 22);
+        AddCircle("RS", "按下右摇杆", 288, 212, 22, "R");
 
         // D-pad arms (centre square is decoration, not clickable)
-        AddRect("Up",    "D-pad up",    137, 186, 26, 24, "\u25B2", 9);
-        AddRect("Down",  "D-pad down",  137, 236, 26, 24, "\u25BC", 9);
-        AddRect("Left",  "D-pad left",  113, 210, 24, 26, "\u25C0", 9);
-        AddRect("Right", "D-pad right", 163, 210, 24, 26, "\u25B6", 9);
+        AddRect("Up",    "方向键 上",    137, 186, 26, 24, "\u25B2", 9);
+        AddRect("Down",  "方向键 下",  137, 236, 26, 24, "\u25BC", 9);
+        AddRect("Left",  "方向键 左",  113, 210, 24, 26, "\u25C0", 9);
+        AddRect("Right", "方向键 右", 163, 210, 24, 26, "\u25B6", 9);
 
-        AddRect("Back",  "Back",  202, 122, 34, 20, "Back", 8);
-        AddRect("Start", "Start", 242, 122, 34, 20, "Start", 8);
+        AddRect("返回键",  "返回键",  202, 122, 34, 20, "返回键", 8);
+        AddRect("开始键", "开始键", 242, 122, 34, 20, "开始键", 8);
 
         // face buttons — added last so they win hit-tests on tiny overlaps;
         // smaller radius keeps the cluster tight and clear of the right stick
